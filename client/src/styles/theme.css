@@ -1,0 +1,86 @@
+:root {
+  /* VaultX PH Obsidian & Champagne Gold Design System */
+  --vx-bg-obsidian: #070b12;
+  --vx-bg-midnight: #0b111c;
+  --vx-surface: #0e1624;
+  --vx-surface-input: #131d2e;
+  --vx-surface-hover: #18253a;
+
+  --vx-border-subtle: rgba(255, 255, 255, 0.08);
+  --vx-border-strong: rgba(255, 255, 255, 0.14);
+  --vx-border-gold: rgba(226, 193, 133, 0.45);
+
+  --vx-gold: #e2c185;
+  --vx-gold-hover: #edd19b;
+  --vx-gold-deep: #c59e5b;
+  --vx-gold-glow: rgba(226, 193, 133, 0.16);
+
+  --vx-blue: #38bdf8;
+  --vx-blue-glow: rgba(56, 189, 248, 0.14);
+
+  --vx-text-primary: #f8fafc;
+  --vx-text-secondary: #cbd5e1;
+  --vx-text-muted: #7c8ea6;
+  --vx-text-on-gold: #070b12;
+
+  --vx-success: #34d399;
+  --vx-error: #f87171;
+  --vx-warning: #fbbf24;
+
+  --vx-radius-shell: 24px;
+  --vx-radius-panel: 18px;
+  --vx-radius-control: 10px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--vx-bg-obsidian);
+  color: var(--vx-text-primary);
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+/* Modern Slim Obsidian Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.24) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.24);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(226, 193, 133, 0.45);
+}
+

@@ -1,0 +1,249 @@
+.vx-bento-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vx-bento-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vx-bento-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.vx-timeframe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--vx-border-subtle);
+  background: var(--vx-surface);
+  color: var(--vx-text-secondary);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.vx-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.vx-bento-card {
+  padding: 18px;
+  border-radius: 16px;
+  background: #0e1522;
+  border: 1px solid var(--vx-border-subtle);
+}
+
+.vx-kpi-label {
+  font-size: 0.76rem;
+  color: var(--vx-text-muted);
+  margin-bottom: 8px;
+}
+
+.vx-kpi-value {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--vx-text-primary);
+  margin-bottom: 6px;
+}
+
+.vx-kpi-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--vx-gold);
+}
+
+.vx-mid-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 14px;
+}
+
+.vx-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.vx-card-head h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.vx-card-head span {
+  font-size: 0.75rem;
+  color: var(--vx-text-muted);
+}
+
+.vx-donut-row {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.vx-donut-ring {
+  width: 130px;
+  height: 130px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(
+    #e2c185 0deg 115deg,
+    #38bdf8 115deg 215deg,
+    #c59e5b 215deg 295deg,
+    #1e293b 295deg 360deg
+  );
+}
+
+.vx-donut-inner {
+  width: 88px;
+  height: 88px;
+  border-radius: 9999px;
+  background: #0e1522;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.vx-donut-inner strong {
+  font-size: 0.85rem;
+  color: var(--vx-text-primary);
+}
+
+.vx-donut-inner span {
+  font-size: 0.68rem;
+  color: var(--vx-text-muted);
+}
+
+.vx-alloc-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vx-alloc-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--vx-text-secondary);
+}
+
+.vx-alloc-item strong {
+  color: var(--vx-gold);
+}
+
+.vx-spark-svg {
+  width: 100%;
+  height: 90px;
+}
+
+.vx-bot-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 14px;
+}
+
+.vx-table-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vx-table-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--vx-border-subtle);
+  font-size: 0.8rem;
+}
+
+.vx-cta-card {
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(226, 193, 133, 0.3);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(226, 193, 133, 0.2) 0%, transparent 55%),
+    #0e1522;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vx-cta-pill {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(226, 193, 133, 0.14);
+  color: var(--vx-gold);
+}
+
+.vx-cta-price {
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--vx-text-primary);
+}
+
+.vx-cta-price span {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--vx-text-muted);
+}
+
+.vx-cta-card p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--vx-text-secondary);
+  line-height: 1.4;
+}
+
+@media (max-width: 1024px) {
+  .vx-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .vx-mid-grid,
+  .vx-bot-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .vx-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vx-donut-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .vx-table-row {
+    grid-template-columns: 1fr;
+  }
+}
+

@@ -1,0 +1,222 @@
+.vx-vault-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.vx-vault-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(226, 193, 133, 0.28);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(226, 193, 133, 0.15) 0%, transparent 48%),
+    radial-gradient(circle at 10% 85%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+    linear-gradient(155deg, #0f1727 0%, #090e18 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.vx-vault-hero h1 {
+  margin: 6px 0 4px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.vx-vault-hero p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--vx-text-muted);
+}
+
+/* 4-Card Vault Grid */
+.vx-vault-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.vx-vault-card {
+  position: relative;
+  padding: 18px;
+  border-radius: 16px;
+  background: #0c1320;
+  border: 1px solid var(--vx-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.vx-vault-card:hover {
+  border-color: rgba(226, 193, 133, 0.38);
+  transform: translateY(-2px);
+}
+
+.vx-vault-card.is-withdrawable {
+  border-color: rgba(226, 193, 133, 0.42);
+  background:
+    radial-gradient(circle at 90% 8%, rgba(226, 193, 133, 0.14) 0%, transparent 55%),
+    #0e1624;
+}
+
+.vx-vault-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vx-vault-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: rgba(226, 193, 133, 0.1);
+  color: var(--vx-gold);
+  border: 1px solid rgba(226, 193, 133, 0.22);
+}
+
+.vx-vault-icon.is-locked {
+  background: rgba(148, 163, 184, 0.1);
+  color: var(--vx-text-secondary);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.vx-vault-icon.is-ready {
+  background: rgba(52, 211, 153, 0.12);
+  color: var(--vx-success);
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+.vx-vault-tag {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.vx-vault-tag.is-locked {
+  background: rgba(148, 163, 184, 0.1);
+  color: var(--vx-text-muted);
+}
+
+.vx-vault-tag.is-gold {
+  background: rgba(226, 193, 133, 0.12);
+  color: var(--vx-gold);
+}
+
+.vx-vault-tag.is-ready {
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--vx-success);
+}
+
+.vx-vault-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--vx-text-primary);
+}
+
+.vx-vault-amount {
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--vx-text-primary);
+}
+
+.vx-vault-card.is-withdrawable .vx-vault-amount {
+  color: var(--vx-gold);
+}
+
+.vx-vault-desc {
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--vx-text-muted);
+  margin-top: auto;
+}
+
+/* Vault Ledger Section */
+.vx-vault-ledger {
+  padding: 20px;
+  border-radius: 16px;
+  background: #0c1320;
+  border: 1px solid var(--vx-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vx-ledger-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.vx-ledger-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.vx-ledger-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vx-ledger-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(14, 22, 36, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.8rem;
+}
+
+.vx-ledger-row.is-header {
+  background: transparent;
+  border-color: transparent;
+  padding: 0 14px 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--vx-text-muted);
+}
+
+@media (max-width: 1120px) {
+  .vx-vault-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 780px) {
+  .vx-ledger-row.is-header {
+    display: none;
+  }
+
+  .vx-ledger-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 560px) {
+  .vx-vault-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

@@ -1,0 +1,335 @@
+.vx-ach-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* 1. Techy Hero with Radial Progress Ring */
+.vx-ach-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 26px;
+  border-radius: 20px;
+  border: 1px solid rgba(226, 193, 133, 0.28);
+  background:
+    radial-gradient(circle at 88% 12%, rgba(226, 193, 133, 0.16) 0%, transparent 46%),
+    radial-gradient(circle at 14% 88%, rgba(56, 189, 248, 0.08) 0%, transparent 44%),
+    linear-gradient(155deg, #0f1727 0%, #090e18 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.vx-ach-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none;
+}
+
+.vx-ach-hero-left {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vx-ach-hero-left h1 {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.vx-ach-hero-left p {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--vx-text-muted);
+}
+
+.vx-ach-stat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.vx-ach-stat-pill {
+  padding: 5px 11px;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(7, 11, 18, 0.68);
+  border: 1px solid var(--vx-border-subtle);
+  color: var(--vx-text-secondary);
+}
+
+.vx-ach-stat-pill strong {
+  color: var(--vx-gold);
+}
+
+/* Radial Ring */
+.vx-ring-wrap {
+  position: relative;
+  z-index: 1;
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.vx-ring-svg {
+  width: 112px;
+  height: 112px;
+  transform: rotate(-90deg);
+}
+
+.vx-ring-center {
+  position: absolute;
+  text-align: center;
+}
+
+.vx-ring-center strong {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--vx-text-primary);
+  line-height: 1.1;
+}
+
+.vx-ring-center span {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vx-gold);
+}
+
+/* 2. Split Journey + Badge Vault */
+.vx-ach-split {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.vx-journey-card {
+  padding: 20px 22px;
+  border-radius: 18px;
+  background: #0c1320;
+  border: 1px solid var(--vx-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vx-stepper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vx-step-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: rgba(14, 22, 36, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.vx-step-item.is-done {
+  border-color: rgba(52, 211, 153, 0.3);
+  background: linear-gradient(90deg, rgba(52, 211, 153, 0.08) 0%, rgba(14, 22, 36, 0.72) 100%);
+}
+
+.vx-step-item.is-next {
+  border-color: rgba(226, 193, 133, 0.5);
+  background: linear-gradient(90deg, rgba(226, 193, 133, 0.12) 0%, rgba(14, 22, 36, 0.8) 100%);
+  box-shadow: 0 8px 24px rgba(226, 193, 133, 0.08);
+}
+
+.vx-step-item.is-locked {
+  opacity: 0.45;
+}
+
+.vx-journey-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.vx-step-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--vx-text-muted);
+  border: 1px solid var(--vx-border-subtle);
+}
+
+.vx-step-circle.is-done {
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--vx-success);
+  border-color: rgba(52, 211, 153, 0.38);
+}
+
+.vx-step-circle.is-next {
+  background: rgba(226, 193, 133, 0.16);
+  color: var(--vx-gold);
+  border-color: rgba(226, 193, 133, 0.5);
+}
+
+/* Badge Vault */
+.vx-vault-badges-card {
+  padding: 20px;
+  border-radius: 18px;
+  background: #0c1320;
+  border: 1px solid var(--vx-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vx-badges-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.vx-badge-tile {
+  position: relative;
+  overflow: hidden;
+  padding: 15px 12px;
+  border-radius: 14px;
+  background: rgba(14, 22, 36, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.vx-badge-tile.is-earned {
+  border-color: rgba(226, 193, 133, 0.4);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(226, 193, 133, 0.16) 0%, transparent 70%),
+    #0e1624;
+}
+
+.vx-badge-tile.is-earned:hover {
+  transform: translateY(-2px);
+}
+
+.vx-badge-tile.is-locked {
+  opacity: 0.42;
+  filter: grayscale(0.75);
+}
+
+.vx-badge-tile strong {
+  font-size: 0.78rem;
+  color: var(--vx-text-primary);
+}
+
+.vx-badge-tile span {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--vx-gold);
+}
+
+.vx-badge-tile.is-locked span {
+  color: var(--vx-text-muted);
+}
+
+/* 3. Milestone Series */
+.vx-series-panel {
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: #0c1320;
+  border: 1px solid var(--vx-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vx-series-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.vx-milestone-card {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 15px;
+  border-radius: 13px;
+  background: rgba(14, 22, 36, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.vx-milestone-card.is-unlocked {
+  border-color: rgba(52, 211, 153, 0.35);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(52, 211, 153, 0.1) 0%, transparent 60%),
+    rgba(14, 22, 36, 0.85);
+}
+
+.vx-milestone-card.is-locked {
+  opacity: 0.45;
+}
+
+@media (max-width: 1100px) {
+  .vx-ach-split {
+    grid-template-columns: 1fr;
+  }
+
+  .vx-badges-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .vx-series-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .vx-badges-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .vx-series-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vx-step-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

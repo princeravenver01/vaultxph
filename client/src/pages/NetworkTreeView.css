@@ -1,0 +1,250 @@
+.vx-tree-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vx-tree-hero {
+  padding: 18px 22px;
+  border-radius: 18px;
+  border: 1px solid rgba(226, 193, 133, 0.28);
+  background:
+    radial-gradient(circle at 90% 15%, rgba(226, 193, 133, 0.14) 0%, transparent 45%),
+    linear-gradient(155deg, #0f1727 0%, #090e18 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.vx-tree-hero h1 {
+  margin: 0 0 3px;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.vx-tree-hero p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--vx-text-muted);
+}
+
+.vx-zoom-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 11px;
+  background: rgba(7, 11, 18, 0.7);
+  border: 1px solid var(--vx-border-subtle);
+}
+
+.vx-zoom-val {
+  min-width: 44px;
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--vx-text-secondary);
+}
+
+/* Blueprint Canvas */
+.vx-tree-canvas {
+  position: relative;
+  min-height: 440px;
+  padding: 36px 24px 48px;
+  border-radius: 18px;
+  border: 1px solid var(--vx-border-subtle);
+  background-color: #070b12;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(226, 193, 133, 0.08) 0%, transparent 55%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.vx-tree-stage {
+  transform-origin: top center;
+  transition: transform 0.2s ease;
+}
+
+/* Recursive Genealogy Node & Connectors */
+.vx-tree-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.vx-tree-node-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 6px 10px;
+  cursor: pointer;
+  color: inherit;
+  transition: transform 0.16s ease, opacity 0.2s ease;
+}
+
+.vx-tree-node-btn:hover {
+  transform: translateY(-2px);
+}
+
+.vx-tree-node-btn.is-dimmed {
+  opacity: 0.28;
+}
+
+.vx-node-box {
+  width: 54px;
+  height: 54px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #0e1624;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.vx-node-box.lvl-0 {
+  width: 62px;
+  height: 62px;
+  border-color: rgba(226, 193, 133, 0.65);
+  color: var(--vx-gold);
+  background: radial-gradient(circle at 50% 0%, rgba(226, 193, 133, 0.2) 0%, #0e1624 75%);
+  box-shadow: 0 0 26px rgba(226, 193, 133, 0.22);
+}
+
+.vx-node-box.lvl-1 {
+  border-color: rgba(56, 189, 248, 0.55);
+  color: var(--vx-blue);
+}
+
+.vx-node-box.lvl-2 {
+  border-color: rgba(192, 132, 252, 0.55);
+  color: #c084fc;
+}
+
+.vx-node-box.lvl-3 {
+  border-color: rgba(52, 211, 153, 0.55);
+  color: var(--vx-success);
+}
+
+.vx-node-box.lvl-4 {
+  border-color: rgba(251, 191, 36, 0.55);
+  color: var(--vx-warning);
+}
+
+.vx-tree-node-btn.is-matched .vx-node-box {
+  box-shadow: 0 0 0 3px rgba(226, 193, 133, 0.45), 0 0 24px rgba(226, 193, 133, 0.35);
+}
+
+.vx-node-username {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--vx-text-primary);
+}
+
+.vx-node-code {
+  font-size: 0.66rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--vx-text-muted);
+}
+
+.vx-node-count-pill {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  background: var(--vx-gold);
+  color: var(--vx-text-on-gold);
+}
+
+/* Connector Lines */
+.vx-tree-vline {
+  width: 2px;
+  height: 24px;
+  background: linear-gradient(180deg, rgba(226, 193, 133, 0.45), rgba(56, 189, 248, 0.3));
+}
+
+.vx-tree-children {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding-top: 18px;
+}
+
+.vx-tree-child-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.vx-tree-child-wrap::before {
+  content: '';
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  width: 2px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.vx-tree-children:has(> .vx-tree-child-wrap:nth-child(2))::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Inspector & Legend */
+.vx-tree-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.vx-tree-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.74rem;
+  color: var(--vx-text-muted);
+}
+
+.vx-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vx-inspector-pill {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #0c1320;
+  border: 1px solid rgba(226, 193, 133, 0.3);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.76rem;
+}
+
