@@ -53,6 +53,7 @@ export default function AdminOverviewView({ role = 'admin', adminUsername = 'adm
   const [submittingProfit, setSubmittingProfit] = useState(false);
   const [syncOrderId, setSyncOrderId] = useState('');
   const [syncingOrder, setSyncingOrder] = useState(false);
+  const [syncFeedback, setSyncFeedback] = useState('');
   const [toast, setToast] = useState('');
 
   const showToast = (msg) => {
@@ -62,7 +63,10 @@ export default function AdminOverviewView({ role = 'admin', adminUsername = 'adm
 
   const loadOverview = useCallback(async () => {
     try {
-      const res = await fetch('/api/referrals/ecosystem');
+      const res = await fetch(`/api/referrals/ecosystem?_t=${Date.now()}`, {
+        cache: 'no-store',
+        credentials: 'include',
+      });
       if (res.ok) {
         const data = await res.json();
         setEcosystem((prev) => ({
@@ -85,15 +89,20 @@ export default function AdminOverviewView({ role = 'admin', adminUsername = 'adm
   const handleVerifyTreasuryOrder = async (orderIdToVerify) => {
     const cleanId = String(orderIdToVerify || syncOrderId || '').trim();
     if (!cleanId) {
+      setSyncFeedback('Enter a JDPay Order ID (e.g. TRES-...) to verify.');
       showToast('Enter a JDPay Order ID (e.g. TRES-...) to verify.');
       return;
     }
     setSyncingOrder(true);
+    setSyncFeedback('Checking JDPay live status...');
     try {
-      const res = await fetch(
-        `/api/packages/admin/treasury-jdpay-verify?outTradeNo=${encodeURIComponent(cleanId)}`,
-        { credentials: 'include' }
-      );
+      const res = await fetch('/api/packages/admin/treasury-jdpay-verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        credentials: 'include',
+        body: JSON.stringify({ outTradeNo: cleanId }),
+      });
       const data = await res.json();
       if (data.verified) {
         if (data.overview) {
@@ -106,16 +115,20 @@ export default function AdminOverviewView({ role = 'admin', adminUsername = 'adm
           loadOverview();
         }
         setSyncOrderId('');
-        showToast(
-          data.alreadyCredited
-            ? `Order ${cleanId} is already reflected in Treasury Profit Deposits.`
-            : `JDPay deposit ${cleanId} (+$${Number(data.item?.amountUsd || 0).toFixed(2)}) verified and reflected!`
-        );
+        const msg = data.alreadyCredited
+          ? `Order ${cleanId} is already reflected in Treasury Profit Deposits.`
+          : `JDPay deposit ${cleanId} (+$${Number(data.item?.amountUsd || 0).toFixed(2)}) verified and reflected!`;
+        setSyncFeedback(msg);
+        showToast(msg);
       } else {
-        showToast(data.message || `Order ${cleanId} status: ${data.status || 'pending'}`);
+        const msg = data.message || `Order ${cleanId} status: ${data.status || 'pending'}`;
+        setSyncFeedback(msg);
+        showToast(msg);
       }
     } catch (err) {
-      showToast(err.message || 'Unable to verify JDPay order.');
+      const msg = err.message || 'Unable to verify JDPay order.';
+      setSyncFeedback(msg);
+      showToast(msg);
     } finally {
       setSyncingOrder(false);
     }
@@ -683,8 +696,12 @@ export default function AdminOverviewView({ role = 'admin', adminUsername = 'adm
                     }
                     const timer = setInterval(async () => {
                       try {
-                        const vRes = await fetch(`/api/packages/admin/treasury-jdpay-verify?outTradeNo=${encodeURIComponent(data.outTradeNo)}`, {
+                        const vRes = await fetch('/api/packages/admin/treasury-jdpay-verify', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          cache: 'no-store',
                           credentials: 'include',
+                          body: JSON.stringify({ outTradeNo: data.outTradeNo }),
                         });
                         const vData = await vRes.json();
                         if (vData.verified) {
@@ -754,7 +771,7 @@ export default function AdminOverviewView({ role = 'admin', adminUsername = 'adm
               ))}
             </div>
           )}
-          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+          <div style={{ display: 'flex', gap: 8, marginBottom: syncFeedback ? 6 : 12 }}>
             <input
               type="text"
               className="vx-input no-icon"
@@ -773,6 +790,11 @@ export default function AdminOverviewView({ role = 'admin', adminUsername = 'adm
               {syncingOrder ? 'Syncing...' : 'Verify & Sync'}
             </button>
           </div>
+          {syncFeedback && (
+            <div style={{ fontSize: '0.74rem', color: 'var(--vx-gold)', marginBottom: 10 }}>
+              {syncFeedback}
+            </div>
+          )}
           {(ecosystem.adminProfitDeposits || []).length === 0 ? (
             <div style={{ fontSize: '0.8rem', color: 'var(--vx-text-muted)' }}>
               No admin profit deposits recorded yet.

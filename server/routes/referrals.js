@@ -61,11 +61,22 @@ router.get('/achievements', async (req, res) => {
 
 router.get('/ecosystem', async (_req, res) => {
   try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     const data = await pkgRepo.getEcosystemOverview();
     return res.json(data);
   } catch (err) {
     console.error('Ecosystem overview error:', err);
     return res.status(500).json({ message: 'Unable to load ecosystem metrics.' });
+  }
+});
+
+router.get('/admin/audit', async (_req, res) => {
+  try {
+    const data = await pkgRepo.getAdminReferralAudit();
+    return res.json(data);
+  } catch (err) {
+    console.error('Referral audit error:', err);
+    return res.status(500).json({ message: 'Unable to load referral audit.' });
   }
 });
 
@@ -84,7 +95,7 @@ router.post('/click', async (req, res) => {
 
 router.post('/withdraw', async (req, res) => {
   try {
-    const { username, payoutMethod, payoutAccount, otp } = req.body || {};
+    const { username, payoutMethod, payoutAccount, otp, rateLockId } = req.body || {};
     if (!username) {
       return res.status(400).json({ message: 'Username is required.' });
     }
@@ -92,6 +103,7 @@ router.post('/withdraw', async (req, res) => {
       payoutMethod,
       payoutAccount,
       otp,
+      rateLockId,
     });
     if (!result.ok) {
       return res.status(400).json({ message: result.message });

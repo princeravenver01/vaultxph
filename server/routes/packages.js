@@ -647,9 +647,10 @@ router.post('/admin/treasury-jdpay-deposit', async (req, res) => {
   }
 });
 
-router.get('/admin/treasury-jdpay-verify', async (req, res) => {
+const handleTreasuryJdpayVerify = async (req, res) => {
   try {
-    const outTradeNo = String(req.query.outTradeNo || '').trim();
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    const outTradeNo = String(req.body?.outTradeNo || req.query.outTradeNo || '').trim();
     if (!outTradeNo) {
       return res.status(400).json({ verified: false, message: 'Please provide a JDPay Order ID (e.g. TRES-...).' });
     }
@@ -661,7 +662,10 @@ router.get('/admin/treasury-jdpay-verify', async (req, res) => {
   } catch (err) {
     return res.status(500).json({ verified: false, message: err.message || 'Unable to verify JDPay treasury deposit.' });
   }
-});
+};
+
+router.get('/admin/treasury-jdpay-verify', handleTreasuryJdpayVerify);
+router.post('/admin/treasury-jdpay-verify', handleTreasuryJdpayVerify);
 
 router.post('/admin/deposit-profit', async (req, res) => {
   try {
