@@ -2380,6 +2380,35 @@ async function approveWithdrawalImpl(id, { receiptImage = null, referenceNote = 
     }
 
     const gateway = new JdpayGateway();
+    // Anti-double-payout guard: if a previous JDPay attempt was recorded, query JDPay first
+    const existingOutTradeNo = item.ttpayDisbursement?.outTradeNo || `WDP-${item.id}`;
+    if (item.ttpayDisbursement?.outTradeNo) {
+      try {
+        const prevQuery = await gateway.queryOrder({ order_id: existingOutTradeNo });
+        const prevSt = String(prevQuery?.status ?? '').trim();
+        if (['1', '2', '4', '5'].includes(prevSt)) {
+          item.ttpayDisbursement = {
+            ...item.ttpayDisbursement,
+            status: prevSt === '5' ? 'completed' : 'dispatched',
+            outTradeNo: existingOutTradeNo,
+            tradeNo: prevQuery?.order_id || existingOutTradeNo,
+            verifiedAt: nowIso,
+          };
+          item.instantPayoutStatus = 'completed';
+          item.jdpayTransferId = prevQuery?.order_id || existingOutTradeNo;
+          item.lastDisbursementError = null;
+          item.status = 'completed';
+          item.approvedAt = item.approvedAt || nowIso;
+          if (receiptImage) item.receiptImage = receiptImage;
+          if (String(referenceNote || '').trim()) item.referenceNote = String(referenceNote).trim();
+          await saveDevStore(devStore);
+          return { ok: true, item };
+        }
+      } catch {
+        // continue if previous order does not exist on JDPay
+      }
+    }
+
     // Strict live balance check before disbursement
     const walletResp = await gateway.queryWallets();
     if (!walletResp || walletResp.code !== 0) {
@@ -2400,10 +2429,21 @@ async function approveWithdrawalImpl(id, { receiptImage = null, referenceNote = 
       return { ok: false, insufficientFunds: true, message: item.lastDisbursementError, item };
     }
 
+    // Use deterministic order_id (WDP-<id>) so JDPay itself prevents any duplicate disbursement
+    const deterministicOutTradeNo = `WDP-${item.id}`;
+    item.ttpayDisbursement = {
+      status: 'dispatching',
+      outTradeNo: deterministicOutTradeNo,
+      netPhp,
+      ttpayFeePhp: 6,
+      netCents,
+      dispatchedAt: nowIso,
+    };
+    await saveDevStore(devStore);
+
     let payoutResp = null;
-    let lastOutTradeNo = '';
+    const lastOutTradeNo = deterministicOutTradeNo;
     for (const attempt of attempts) {
-      lastOutTradeNo = `WDP-${item.id}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
       const payload = {
         reference_id: crypto.randomUUID(),
         out_trade_no: lastOutTradeNo,
@@ -2425,20 +2465,43 @@ async function approveWithdrawalImpl(id, { receiptImage = null, referenceNote = 
       }
     }
 
+    // Fallback live verification: if createPayout returned non-zero, double-check with JDPay /api/query
+    // before treating it as failed so a successful payout NEVER stays pending or gets doubled.
+    if (!payoutResp || payoutResp.code !== 0) {
+      try {
+        const verifyResp = await gateway.queryOrder({ order_id: lastOutTradeNo });
+        const vSt = String(verifyResp?.status ?? '').trim();
+        if (['1', '2', '4', '5'].includes(vSt)) {
+          payoutResp = {
+            code: 0,
+            status: vSt,
+            message: verifyResp?.message || 'Verified via JDPay query',
+            data: { trade_no: verifyResp?.order_id || lastOutTradeNo },
+          };
+        }
+      } catch {
+        // keep original payoutResp error
+      }
+    }
+
     if (!payoutResp || payoutResp.code !== 0) {
       const errDetail =
         Number(payoutResp?.code) === 70001 && netCents < 10000
           ? `TTpay Instant Withdraw requires at least ₱100.00 net payout (this request is ₱${netPhp.toFixed(2)}). Please approve using Manual Payout.`
-          : `TTpay disbursement failed: ${payoutResp?.message || 'Gateway rejected payout'}. Withdrawal bounced back to Pending for re-approval.`;
+          : `JDPay disbursement failed: ${payoutResp?.message || 'Gateway rejected payout'}. Withdrawal bounced back to Pending for re-approval.`;
+      item.ttpayDisbursement = {
+        ...item.ttpayDisbursement,
+        status: 'failed',
+      };
       item.lastDisbursementError = errDetail;
       item.lastDisbursementAttemptAt = nowIso;
       await saveDevStore(devStore);
       return { ok: false, gatewayRejected: true, message: item.lastDisbursementError, item };
     }
 
-    const tradeNo = payoutResp.data?.trade_no || payoutResp.data?.trade_2o || null;
+    const tradeNo = payoutResp.data?.trade_no || payoutResp.data?.trade_2o || lastOutTradeNo;
     item.ttpayDisbursement = {
-      status: 'dispatched',
+      status: String(payoutResp.status) === '5' ? 'completed' : 'dispatched',
       outTradeNo: lastOutTradeNo,
       tradeNo,
       netPhp,
@@ -2446,6 +2509,8 @@ async function approveWithdrawalImpl(id, { receiptImage = null, referenceNote = 
       netCents,
       dispatchedAt: nowIso,
     };
+    item.instantPayoutStatus = 'completed';
+    item.jdpayTransferId = tradeNo;
     item.lastDisbursementError = null;
   }
 
