@@ -1,14 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
+  Award,
+  BadgePercent,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Crown,
+  KeyRound,
   Layers,
   LayoutGrid,
   LogOut,
   Menu,
+  QrCode,
   RefreshCw,
   Search,
   Shield,
@@ -18,30 +22,58 @@ import {
   X,
 } from 'lucide-react';
 import AdminPackageManager from './AdminPackageManager';
+import SuperAdminDirectWithdrawCard from './SuperAdminDirectWithdrawCard';
 import AdminDepositApprovals from './AdminDepositApprovals';
 import AdminWithdrawalApprovals from './AdminWithdrawalApprovals';
+import AdminReceivingMethods from './AdminReceivingMethods';
+import AdminOverviewView from './AdminOverviewView';
+import AdminMembersRoles from './AdminMembersRoles';
+import AdminReferralAudit from './AdminReferralAudit';
+import AdminDeveloperFees from './AdminDeveloperFees';
+import AdminRegistrationOtps from './AdminRegistrationOtps';
+import AdminLeadership from './AdminLeadership';
+import AdminAutoSweepHistory from './AdminAutoSweepHistory';
+import AdminPaymentGateway from './AdminPaymentGateway';
+import AdminAuditorView from './AdminAuditorView';
+import AdminJdpayAuditView from './AdminJdpayAuditView';
 import '../components/DashboardLayout.css';
 
 const ADMIN_NAV = [
   { id: 'overview', label: 'Operations Overview', icon: LayoutGrid, keywords: 'home stats metrics' },
   { id: 'approvals', label: 'Deposit Approvals', icon: ShieldCheck, keywords: 'crypto usdt txid receipt pending approve' },
+  { id: 'receiving', label: 'Receiving Methods', icon: QrCode, keywords: 'gotyme gcash crypto wallet qr deposit' },
+  { id: 'gateway', label: 'Payment Gateway', icon: ArrowLeftRight, keywords: 'ttpay autosweep gcash maya gotyme' },
   { id: 'packages', label: 'Package Manager', icon: Layers, keywords: 'crud add edit delete tiers rates settings' },
   { id: 'payouts', label: 'Payout Audit', icon: Wallet, keywords: 'withdrawals history' },
+  { id: 'developer_fees', label: 'Developer 5% Fee', icon: BadgePercent, keywords: 'developer fee 5% paid unpaid proof master' },
 ];
 
 const GOVERNANCE_NAV = [
   { id: 'members', label: 'Members & Roles', icon: Users, keywords: 'users accounts roles' },
+  { id: 'otps', label: 'Registration OTPs', icon: KeyRound, keywords: 'otp verification code register email' },
+  { id: 'leadership', label: 'Leadership Bonus', icon: Award, keywords: 'vip bronze silver gold diamond leadership split' },
   { id: 'referrals', label: 'Referral Audit', icon: ArrowLeftRight, keywords: 'bonuses levels commissions' },
+  { id: 'auditor', label: 'Auditor', icon: ShieldCheck, keywords: 'audit user packages referrals sql hack anomaly' },
+  { id: 'jdpay_audit', label: 'JDPay Balance Audit', icon: Wallet, keywords: 'jdpay audit balance deposits withdrawals vaultx reconcile', superOnly: true },
+  { id: 'autosweep', label: 'Auto-Sweep History', icon: RefreshCw, keywords: 'ttpay sweep gcash transfer retry', superOnly: true },
   { id: 'system', label: 'System & Admins', icon: Crown, keywords: 'super admin config', superOnly: true },
 ];
 
 const TAB_TITLES = {
   overview: 'Operations Overview',
   approvals: 'Deposit Approvals',
+  receiving: 'Receiving Methods',
+  gateway: 'Payment Gateway',
   packages: 'Package Manager',
   payouts: 'Payout Audit',
+  developer_fees: 'Developer 5% Fee',
   members: 'Members & Roles',
+  otps: 'Registration OTPs',
+  leadership: 'Leadership Bonus',
   referrals: 'Referral Audit',
+  auditor: 'Auditor',
+  jdpay_audit: 'JDPay Balance Audit',
+  autosweep: 'Auto-Sweep History',
   system: 'System & Admins',
 };
 
@@ -134,9 +166,16 @@ export default function AdminDashboard({ role = 'admin' }) {
     }
   };
 
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+
   const handleLogout = () => {
+    setProfileOpen(false);
+    setLogoutConfirmOpen(true);
+  };
+
+  const confirmLogout = () => {
     localStorage.removeItem('vaultx_user');
-    window.location.href = '/admin/login';
+    window.location.href = role === 'super_admin' ? '/master/login' : '/admin/login';
   };
 
   const q = searchQuery.trim().toLowerCase();
@@ -376,55 +415,104 @@ export default function AdminDashboard({ role = 'admin' }) {
             <AdminPackageManager />
           ) : activeTab === 'approvals' ? (
             <AdminDepositApprovals />
+          ) : activeTab === 'receiving' ? (
+            <AdminReceivingMethods />
+          ) : activeTab === 'gateway' ? (
+            <AdminPaymentGateway />
           ) : activeTab === 'payouts' ? (
             <AdminWithdrawalApprovals />
-          ) : (
+          ) : activeTab === 'developer_fees' ? (
+            <AdminDeveloperFees role={role} adminUsername={currentUser?.username || 'admin'} />
+          ) : activeTab === 'members' ? (
+            <AdminMembersRoles currentRole={role} />
+          ) : activeTab === 'otps' ? (
+            <AdminRegistrationOtps />
+          ) : activeTab === 'leadership' ? (
+            <AdminLeadership adminUsername={currentUser?.username || 'admin'} />
+          ) : activeTab === 'referrals' ? (
+            <AdminReferralAudit />
+          ) : activeTab === 'auditor' ? (
+            <AdminAuditorView />
+          ) : activeTab === 'jdpay_audit' && role === 'super_admin' ? (
+            <AdminJdpayAuditView />
+          ) : activeTab === 'autosweep' && role === 'super_admin' ? (
+            <AdminAutoSweepHistory role={role} />
+          ) : activeTab === 'system' && role === 'super_admin' ? (
             <div className="vx-ov-page">
               <section className="vx-ov-hero">
                 <div>
                   <div className="vx-active-eyebrow">
-                    {role === 'super_admin' ? <Crown size={13} /> : <Shield size={13} />} VaultX
-                    Operations Console
+                    <Crown size={13} /> Master Admin Node • master.vaultxph.vip
                   </div>
                   <h1>
-                    {TAB_TITLES[activeTab]} <span>Control</span>
+                    Master Admin <span>Control</span>
                   </h1>
                   <p>
-                    Monitor platform volume, verify crypto deposits, and manage dynamic package tiers.
+                    Exclusive governance console for the Developer / Super Admin. Regular admins are
+                    blocked from this subdomain and cannot approve 5% developer fee payouts.
                   </p>
                 </div>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="vx-btn-primary"
+                    style={{ width: 'auto', padding: '0 16px', height: 38 }}
+                    onClick={() => handleSelectNav('developer_fees')}
+                  >
+                    <BadgePercent size={15} /> Review 5% Developer Fees
+                  </button>
+                  <button
+                    type="button"
+                    className="vx-btn-ghost"
+                    style={{ height: 38 }}
+                    onClick={() => handleSelectNav('members')}
+                  >
+                    <Users size={15} /> Manage Admins &amp; Members
+                  </button>
+                </div>
               </section>
-
-              <section className="vx-ov-kpis">
-                <article className="vx-ov-kpi">
-                  <div className="vx-ov-kpi-sub">Total Members</div>
-                  <div className="vx-ov-kpi-val">
-                    {ecosystem.metrics.totalMembers.toLocaleString()}
-                  </div>
-                </article>
-                <article className="vx-ov-kpi">
-                  <div className="vx-ov-kpi-sub">Active Packages</div>
-                  <div className="vx-ov-kpi-val" style={{ color: 'var(--vx-blue)' }}>
-                    {ecosystem.metrics.activePackagesCount.toLocaleString()}
-                  </div>
-                </article>
-                <article className="vx-ov-kpi">
-                  <div className="vx-ov-kpi-sub">Platform Volume</div>
-                  <div className="vx-ov-kpi-val" style={{ color: 'var(--vx-gold)' }}>
-                    ${ecosystem.metrics.totalVolumeUsd.toLocaleString()}
-                  </div>
-                </article>
-                <article className="vx-ov-kpi">
-                  <div className="vx-ov-kpi-sub">Rewards Distributed</div>
-                  <div className="vx-ov-kpi-val" style={{ color: 'var(--vx-success)' }}>
-                    ${ecosystem.metrics.totalRewardsUsd.toFixed(2)}
-                  </div>
-                </article>
-              </section>
+              <SuperAdminDirectWithdrawCard />
             </div>
+          ) : (
+            <AdminOverviewView
+              role={role}
+              adminUsername={currentUser?.username || 'admin'}
+              onNavigateTab={handleSelectNav}
+            />
           )}
         </main>
       </div>
+
+      {logoutConfirmOpen && (
+        <div className="vx-modal-backdrop" role="dialog" aria-modal="true" aria-label="Sign out confirmation">
+          <div className="vx-modal-card" style={{ maxWidth: 400, gridTemplateColumns: '1fr', padding: 24 }}>
+            <div style={{ fontSize: '1.05rem', fontWeight: 800, marginBottom: 8 }}>
+              Sign Out of Admin Console?
+            </div>
+            <p style={{ margin: '0 0 18px', fontSize: '0.84rem', color: 'var(--vx-text-muted)' }}>
+              Are you sure you want to sign out?
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <button
+                type="button"
+                className="vx-btn-ghost"
+                style={{ height: 38 }}
+                onClick={() => setLogoutConfirmOpen(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="vx-btn-primary"
+                style={{ width: 'auto', padding: '0 18px', height: 38 }}
+                onClick={confirmLogout}
+              >
+                Yes, Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

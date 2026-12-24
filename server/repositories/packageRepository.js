@@ -1587,13 +1587,60 @@ async function getTtpayMerchantWalletAndDirectPayouts() {
           /\b(WDP-|JDPay)/i.test(String(w.referenceNote || '')))
     )
     .reduce((sum, w) => sum + Number(w.netPhp || w.netPayoutPhp || w.amountPhp || 0), 0);
-  wallet.adminJdpayDepositsUsd = Number(adminJdpayDepositsUsd.toFixed(2));
-  wallet.adminJdpayDepositsPhp = Number(adminJdpayDepositsPhp.toFixed(2));
-  wallet.referralsLeftUsd = Number((referralsLeftUsd + adminJdpayDepositsUsd).toFixed(2));
-  wallet.referralsLeftPhp = Math.max(
+  const computedReferralsLeftPhp = Math.max(
     0,
     Number((referralsLeftPhp + adminJdpayDepositsPhp - directOutPhp - jdpayWithdrawalsOutPhp).toFixed(2))
   );
+  const auditBaseline = devStore.settings?.jdpayBalanceAudit || null;
+  let effectiveLeftPhp = computedReferralsLeftPhp;
+  if (auditBaseline && Number.isFinite(Number(auditBaseline.appliedBalancePhp)) && auditBaseline.appliedAt) {
+    const baselineMs = new Date(auditBaseline.appliedAt).getTime();
+    let deltaInPhp = 0;
+    let deltaOutPhp = 0;
+    for (const d of devStore.adminProfitDeposits || []) {
+      const isJdpayDeposit =
+        Boolean(d.jdpayOutTradeNo) || /\[JDPay\s+TRES-/i.test(String(d.note || ''));
+      if (isJdpayDeposit && new Date(d.createdAt || 0).getTime() > baselineMs) {
+        const netPhp =
+          Number(d.chargePhp || 0) > 0
+            ? Number(d.chargePhp) / 1.02
+            : Number(d.amountUsd || 0) * defaultPhpRate;
+        deltaInPhp += netPhp;
+      }
+    }
+    for (const b of devStore.referralBonuses || []) {
+      if (instantPkgUids.has(b.userPackageUid) && new Date(b.createdAt || 0).getTime() > baselineMs) {
+        const rate = rateByUid.get(b.userPackageUid) || 58;
+        deltaInPhp += Number(b.bonusUsd || 0) * rate;
+      }
+    }
+    for (const d of devStore.ttpayDirectPayouts || []) {
+      if (d.status !== 'failed' && new Date(d.createdAt || 0).getTime() > baselineMs) {
+        deltaOutPhp += Number(d.amountPhp || 0);
+      }
+    }
+    for (const w of devStore.withdrawals || []) {
+      const isJdpayWd =
+        w.status === 'completed' &&
+        (w.instantPayoutStatus === 'completed' ||
+          Boolean(w.ttpayTransferId || w.jdpayTransferId || w.ttpayDisbursement?.outTradeNo) ||
+          /\b(WDP-|JDPay)/i.test(String(w.referenceNote || '')));
+      const ts = new Date(w.approvedAt || w.createdAt || 0).getTime();
+      if (isJdpayWd && ts > baselineMs) {
+        deltaOutPhp += Number(w.netPhp || w.netPayoutPhp || w.amountPhp || 0);
+      }
+    }
+    effectiveLeftPhp = Math.max(
+      0,
+      Number((Number(auditBaseline.appliedBalancePhp) + deltaInPhp - deltaOutPhp).toFixed(2))
+    );
+  }
+  wallet.adminJdpayDepositsUsd = Number(adminJdpayDepositsUsd.toFixed(2));
+  wallet.adminJdpayDepositsPhp = Number(adminJdpayDepositsPhp.toFixed(2));
+  wallet.computedReferralsLeftPhp = computedReferralsLeftPhp;
+  wallet.auditBaseline = auditBaseline;
+  wallet.referralsLeftUsd = Number((effectiveLeftPhp / (defaultPhpRate || 58)).toFixed(2));
+  wallet.referralsLeftPhp = effectiveLeftPhp;
 
   const items = [...(devStore.ttpayDirectPayouts || [])].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -2281,6 +2328,163 @@ async function withdrawPackageProfitImpl(uid, { payoutMethod = 'USDT TRC20', otp
   devStore.withdrawals.unshift(entry);
   await saveDevStore(devStore);
   return { ok: true, withdrawn, item: entry, record };
+}
+
+async function getJdpayBalanceAudit() {
+  const { wallet } = await getTtpayMerchantWalletAndDirectPayouts();
+  const defaultPhpRate = Number(devStore.settings?.phpRate || 58);
+  const auditBaseline = devStore.settings?.jdpayBalanceAudit || null;
+  const excludedSet = new Set(Array.isArray(auditBaseline?.excludedRecordIds) ? auditBaseline.excludedRecordIds : []);
+
+  const isInstant = (m) => ['gcash_instant', 'maya_instant', 'gotyme_instant'].includes(m);
+  const instantPkgUids = new Set(
+    (devStore.userPackages || [])
+      .filter(
+        (p) =>
+          isInstant(p.paymentMethod) &&
+          (p.status === 'active' || p.status === 'completed') &&
+          Boolean(p.jdpayTradeNo || p.jdpayOutTradeNo)
+      )
+      .map((p) => p.uid)
+  );
+  const rateByUid = new Map(
+    (devStore.userPackages || []).map((p) => [p.uid, Number(p.lockedRatePhp || defaultPhpRate)])
+  );
+
+  const records = [];
+
+  // 1. Admin JDPay Treasury Deposits
+  for (const d of devStore.adminProfitDeposits || []) {
+    const isJdpayDeposit =
+      Boolean(d.jdpayOutTradeNo) || /\[JDPay\s+TRES-/i.test(String(d.note || ''));
+    if (!isJdpayDeposit) continue;
+    const usd = Number(d.amountUsd || 0);
+    const netPhp =
+      Number(d.chargePhp || 0) > 0
+        ? Number((Number(d.chargePhp) / 1.02).toFixed(2))
+        : Number((usd * defaultPhpRate).toFixed(2));
+    const id = `ADM-${d.id}`;
+    records.push({
+      id,
+      type: 'admin_deposit',
+      direction: 'in',
+      label: `Admin Treasury Deposit (${d.note || 'JDPay'})`,
+      actor: `@${d.adminUsername || 'admin'}`,
+      reference: d.jdpayOutTradeNo || d.id,
+      amountUsd: Number(usd.toFixed(2)),
+      amountPhp: netPhp,
+      createdAt: d.createdAt || new Date().toISOString(),
+      selected: !excludedSet.has(id),
+    });
+  }
+
+  // 2. Member Instant JDPay Referral Pool
+  for (const b of devStore.referralBonuses || []) {
+    if (!instantPkgUids.has(b.userPackageUid)) continue;
+    const usd = Number(b.bonusUsd || 0);
+    const rate = rateByUid.get(b.userPackageUid) || defaultPhpRate;
+    const id = `REF-${b.id}`;
+    records.push({
+      id,
+      type: 'referral_inflow',
+      direction: 'in',
+      label: `Referral Bonus L${b.level || 1} (@${b.beneficiaryUsername || 'member'})`,
+      actor: `@${b.sourceUsername || 'member'}`,
+      reference: b.userPackageUid || b.id,
+      amountUsd: Number(usd.toFixed(2)),
+      amountPhp: Number((usd * rate).toFixed(2)),
+      createdAt: b.createdAt || new Date().toISOString(),
+      selected: !excludedSet.has(id),
+    });
+  }
+
+  // 3. Member Withdrawals (completed)
+  for (const w of devStore.withdrawals || []) {
+    if (w.status !== 'completed') continue;
+    const isJdpayWd =
+      w.instantPayoutStatus === 'completed' ||
+      Boolean(w.ttpayTransferId || w.jdpayTransferId || w.ttpayDisbursement?.outTradeNo) ||
+      /\b(WDP-|JDPay)/i.test(String(w.referenceNote || ''));
+    const isPhpChannel = /gcash|maya|gotyme/i.test(String(w.payoutMethod || ''));
+    if (!isJdpayWd && !isPhpChannel) continue;
+    const netPhp = Number(w.netPhp || w.netPayoutPhp || w.amountPhp || 0);
+    if (netPhp <= 0) continue;
+    const id = `WD-${w.id}`;
+    const defaultSelected = auditBaseline ? !excludedSet.has(id) && (isJdpayWd || (auditBaseline.includedRecordIds || []).includes(id)) : isJdpayWd;
+    records.push({
+      id,
+      type: 'member_withdrawal',
+      direction: 'out',
+      label: `Withdrawal @${w.username} (${w.payoutMethod || 'PHP'})${isJdpayWd ? ' • JDPay' : ' • Manual'}`,
+      actor: `@${w.username || 'member'}`,
+      reference: w.jdpayTransferId || w.ttpayDisbursement?.outTradeNo || w.referenceNote || w.id,
+      amountUsd: Number(Number(w.amountUsd || 0).toFixed(2)),
+      amountPhp: Number(netPhp.toFixed(2)),
+      createdAt: w.approvedAt || w.createdAt || new Date().toISOString(),
+      isJdpayWd,
+      selected: defaultSelected,
+    });
+  }
+
+  // 4. Master Admin Direct JDPay Payouts
+  for (const d of devStore.ttpayDirectPayouts || []) {
+    if (d.status === 'failed') continue;
+    const php = Number(d.amountPhp || 0);
+    if (php <= 0) continue;
+    const id = `DIR-${d.id || d.outTradeNo}`;
+    records.push({
+      id,
+      type: 'direct_payout',
+      direction: 'out',
+      label: `Direct JDPay Payout (${d.accountName || d.channel || 'GCash'})`,
+      actor: `@${d.actorUsername || 'master'}`,
+      reference: d.outTradeNo || d.tradeNo || d.id,
+      amountUsd: Number((php / defaultPhpRate).toFixed(2)),
+      amountPhp: Number(php.toFixed(2)),
+      createdAt: d.createdAt || new Date().toISOString(),
+      selected: !excludedSet.has(id),
+    });
+  }
+
+  records.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  return {
+    wallet,
+    phpRate: defaultPhpRate,
+    auditBaseline,
+    records,
+  };
+}
+
+async function applyJdpayBalanceAudit({
+  includedRecordIds = [],
+  excludedRecordIds = [],
+  appliedBalancePhp = 0,
+  totalInPhp = 0,
+  totalOutPhp = 0,
+  note = '',
+  actorUsername = 'master',
+} = {}) {
+  await syncFromMySql();
+  const bal = Math.max(0, Number(Number(appliedBalancePhp || 0).toFixed(2)));
+  if (!devStore.settings) devStore.settings = { ...DEFAULT_SETTINGS };
+  devStore.settings.jdpayBalanceAudit = {
+    appliedBalancePhp: bal,
+    includedRecordIds: Array.isArray(includedRecordIds) ? includedRecordIds : [],
+    excludedRecordIds: Array.isArray(excludedRecordIds) ? excludedRecordIds : [],
+    totalInPhp: Number(Number(totalInPhp || 0).toFixed(2)),
+    totalOutPhp: Number(Number(totalOutPhp || 0).toFixed(2)),
+    note: String(note || 'Master Admin JDPay Balance Audit').trim(),
+    appliedBy: String(actorUsername || 'master'),
+    appliedAt: new Date().toISOString(),
+  };
+  await saveDevStore(devStore);
+  const { wallet } = await getTtpayMerchantWalletAndDirectPayouts();
+  return {
+    ok: true,
+    wallet,
+    auditBaseline: devStore.settings.jdpayBalanceAudit,
+  };
 }
 
 async function getAdminWithdrawals(statusFilter = 'all') {
@@ -5212,6 +5416,8 @@ module.exports = {
   retryTtpayAutoSweep,
   syncTtpayAutoSweepStatus,
   getTtpayMerchantWalletAndDirectPayouts,
+  getJdpayBalanceAudit,
+  applyJdpayBalanceAudit,
   executeAdminDirectTtpayPayout,
   handleTtpayPayoutCallback,
   approvePendingPackage,

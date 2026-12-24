@@ -597,6 +597,29 @@ router.post('/admin/withdrawals/:id/approve', async (req, res) => {
   }
 });
 
+router.get('/admin/jdpay-balance-audit', async (_req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    const data = await pkgRepo.getJdpayBalanceAudit();
+    return res.json(data);
+  } catch (err) {
+    return res.status(500).json({ message: err.message || 'Unable to run JDPay balance audit.' });
+  }
+});
+
+router.post('/admin/jdpay-balance-audit/apply', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    const data = await pkgRepo.applyJdpayBalanceAudit({
+      ...(req.body || {}),
+      actorUsername: req.session?.user?.username || 'master',
+    });
+    return res.json(data);
+  } catch (err) {
+    return res.status(500).json({ message: err.message || 'Unable to apply JDPay balance audit.' });
+  }
+});
+
 router.post('/admin/treasury-jdpay-deposit', async (req, res) => {
   try {
     const amountUsd = Number(req.body?.amountUsd || 0);
