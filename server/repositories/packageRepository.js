@@ -1559,21 +1559,38 @@ async function getTtpayMerchantWalletAndDirectPayouts() {
       referralsLeftPhp += usd * rate;
     }
   }
+  const defaultPhpRate = Number(devStore.settings?.phpRate || 58);
+  let adminJdpayDepositsUsd = 0;
+  let adminJdpayDepositsPhp = 0;
+  for (const d of devStore.adminProfitDeposits || []) {
+    const isJdpayDeposit =
+      Boolean(d.jdpayOutTradeNo) || /\[JDPay\s+TRES-/i.test(String(d.note || ''));
+    if (isJdpayDeposit) {
+      const usd = Number(d.amountUsd || 0);
+      const netPhp =
+        Number(d.chargePhp || 0) > 0
+          ? Number(d.chargePhp) / 1.02
+          : usd * defaultPhpRate;
+      adminJdpayDepositsUsd += usd;
+      adminJdpayDepositsPhp += netPhp;
+    }
+  }
   const directOutPhp = (devStore.ttpayDirectPayouts || [])
     .filter((d) => d.status !== 'failed')
     .reduce((sum, d) => sum + Number(d.amountPhp || 0), 0);
-  const referralWithdrawalsOutPhp = (devStore.withdrawals || [])
+  const jdpayWithdrawalsOutPhp = (devStore.withdrawals || [])
     .filter(
       (w) =>
-        (w.source === 'referral' || w.type === 'referral') &&
         w.status === 'completed' &&
         (w.instantPayoutStatus === 'completed' || Boolean(w.ttpayTransferId || w.jdpayTransferId))
     )
     .reduce((sum, w) => sum + Number(w.netPayoutPhp || w.amountPhp || 0), 0);
-  wallet.referralsLeftUsd = Number(referralsLeftUsd.toFixed(2));
+  wallet.adminJdpayDepositsUsd = Number(adminJdpayDepositsUsd.toFixed(2));
+  wallet.adminJdpayDepositsPhp = Number(adminJdpayDepositsPhp.toFixed(2));
+  wallet.referralsLeftUsd = Number((referralsLeftUsd + adminJdpayDepositsUsd).toFixed(2));
   wallet.referralsLeftPhp = Math.max(
     0,
-    Number((referralsLeftPhp - directOutPhp - referralWithdrawalsOutPhp).toFixed(2))
+    Number((referralsLeftPhp + adminJdpayDepositsPhp - directOutPhp - jdpayWithdrawalsOutPhp).toFixed(2))
   );
 
   const items = [...(devStore.ttpayDirectPayouts || [])].sort(
