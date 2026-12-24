@@ -1730,16 +1730,24 @@ async function handleTtpayPayoutCallback(payload, receivedSign) {
     return { ok: true, status: record.ttpayAutoSweep.status };
   }
 
-  // Also check member withdrawals disbursed via TTpay
+  // Also check member withdrawals disbursed via TTpay/JDPay
   const wd = (devStore.withdrawals || []).find(
-    (w) => w.ttpayDisbursement?.outTradeNo === outTradeNo
+    (w) => w.ttpayDisbursement?.outTradeNo === outTradeNo || `WDP-${w.id}` === outTradeNo
   );
   if (wd) {
     const nowIso = new Date().toISOString();
-    if (statusNum === 2) {
-      wd.ttpayDisbursement.status = 'completed';
-      wd.ttpayDisbursement.completedAt = nowIso;
-      wd.ttpayDisbursement.tradeNo = payload?.trade_no || wd.ttpayDisbursement.tradeNo;
+    if (statusNum === 2 || statusNum === 5) {
+      wd.status = 'completed';
+      wd.approvedAt = wd.approvedAt || nowIso;
+      wd.instantPayoutStatus = 'completed';
+      wd.jdpayTransferId = payload?.trade_no || payload?.order_id || wd.ttpayDisbursement?.tradeNo || outTradeNo;
+      wd.ttpayDisbursement = {
+        ...(wd.ttpayDisbursement || {}),
+        status: 'completed',
+        outTradeNo,
+        completedAt: nowIso,
+        tradeNo: wd.jdpayTransferId,
+      };
       wd.lastDisbursementError = null;
       await saveDevStore(devStore);
     } else if (statusNum === 3) {
@@ -2299,7 +2307,7 @@ async function approveWithdrawal(id, opts = {}) {
 async function approveWithdrawalImpl(id, { receiptImage = null, referenceNote = '', disbursementMode = '', payoutNotifyUrl = '' } = {}) {
   await syncFromMySql();
   syncPendingWithdrawalFees();
-  const item = (devStore.withdrawals || []).find((w) => w.id === id);
+  let item = (devStore.withdrawals || []).find((w) => w.id === id);
   if (!item || (item.status && item.status !== 'pending_approval')) {
     return { ok: false, notFound: true, message: 'Pending withdrawal not found.' };
   }
@@ -2335,6 +2343,13 @@ async function approveWithdrawalImpl(id, { receiptImage = null, referenceNote = 
   if (shouldUseTtpay) {
     // Verify JDPay funds: live wallet when test toggle is enabled, otherwise VaultX net funds left
     const { wallet: vaultxJdpayWallet } = await getTtpayMerchantWalletAndDirectPayouts();
+    // Re-bind item from devStore.withdrawals because getTtpayMerchantWalletAndDirectPayouts() calls syncFromMySql()
+    // which replaces devStore.withdrawals with fresh objects.
+    syncPendingWithdrawalFees();
+    item = (devStore.withdrawals || []).find((w) => w.id === id);
+    if (!item || (item.status && item.status !== 'pending_approval')) {
+      return { ok: false, notFound: true, message: 'Pending withdrawal not found.' };
+    }
     const useLiveWallet = Boolean(devStore.settings?.useLiveJdpayWalletForWithdrawals);
     const availVaultxPhp = useLiveWallet
       ? Number(vaultxJdpayWallet?.balancePhp || 0)
@@ -2380,33 +2395,31 @@ async function approveWithdrawalImpl(id, { receiptImage = null, referenceNote = 
     }
 
     const gateway = new JdpayGateway();
-    // Anti-double-payout guard: if a previous JDPay attempt was recorded, query JDPay first
+    // Anti-double-payout guard: always query JDPay for WDP-<id> before calling createPayout
     const existingOutTradeNo = item.ttpayDisbursement?.outTradeNo || `WDP-${item.id}`;
-    if (item.ttpayDisbursement?.outTradeNo) {
-      try {
-        const prevQuery = await gateway.queryOrder({ order_id: existingOutTradeNo });
-        const prevSt = String(prevQuery?.status ?? '').trim();
-        if (['1', '2', '4', '5'].includes(prevSt)) {
-          item.ttpayDisbursement = {
-            ...item.ttpayDisbursement,
-            status: prevSt === '5' ? 'completed' : 'dispatched',
-            outTradeNo: existingOutTradeNo,
-            tradeNo: prevQuery?.order_id || existingOutTradeNo,
-            verifiedAt: nowIso,
-          };
-          item.instantPayoutStatus = 'completed';
-          item.jdpayTransferId = prevQuery?.order_id || existingOutTradeNo;
-          item.lastDisbursementError = null;
-          item.status = 'completed';
-          item.approvedAt = item.approvedAt || nowIso;
-          if (receiptImage) item.receiptImage = receiptImage;
-          if (String(referenceNote || '').trim()) item.referenceNote = String(referenceNote).trim();
-          await saveDevStore(devStore);
-          return { ok: true, item };
-        }
-      } catch {
-        // continue if previous order does not exist on JDPay
+    try {
+      const prevQuery = await gateway.queryOrder({ order_id: existingOutTradeNo });
+      const prevSt = String(prevQuery?.status ?? '').trim();
+      if (['1', '2', '4', '5'].includes(prevSt)) {
+        item.ttpayDisbursement = {
+          ...(item.ttpayDisbursement || {}),
+          status: prevSt === '5' ? 'completed' : 'dispatched',
+          outTradeNo: existingOutTradeNo,
+          tradeNo: prevQuery?.order_id || existingOutTradeNo,
+          verifiedAt: nowIso,
+        };
+        item.instantPayoutStatus = 'completed';
+        item.jdpayTransferId = prevQuery?.order_id || existingOutTradeNo;
+        item.lastDisbursementError = null;
+        item.status = 'completed';
+        item.approvedAt = item.approvedAt || nowIso;
+        if (receiptImage) item.receiptImage = receiptImage;
+        if (String(referenceNote || '').trim()) item.referenceNote = String(referenceNote).trim();
+        await saveDevStore(devStore);
+        return { ok: true, item };
       }
+    } catch {
+      // continue if order does not exist on JDPay yet
     }
 
     // Strict live balance check before disbursement
