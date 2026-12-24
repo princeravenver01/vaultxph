@@ -1582,9 +1582,11 @@ async function getTtpayMerchantWalletAndDirectPayouts() {
     .filter(
       (w) =>
         w.status === 'completed' &&
-        (w.instantPayoutStatus === 'completed' || Boolean(w.ttpayTransferId || w.jdpayTransferId))
+        (w.instantPayoutStatus === 'completed' ||
+          Boolean(w.ttpayTransferId || w.jdpayTransferId || w.ttpayDisbursement?.outTradeNo) ||
+          /\b(WDP-|JDPay)/i.test(String(w.referenceNote || '')))
     )
-    .reduce((sum, w) => sum + Number(w.netPayoutPhp || w.amountPhp || 0), 0);
+    .reduce((sum, w) => sum + Number(w.netPhp || w.netPayoutPhp || w.amountPhp || 0), 0);
   wallet.adminJdpayDepositsUsd = Number(adminJdpayDepositsUsd.toFixed(2));
   wallet.adminJdpayDepositsPhp = Number(adminJdpayDepositsPhp.toFixed(2));
   wallet.referralsLeftUsd = Number((referralsLeftUsd + adminJdpayDepositsUsd).toFixed(2));
